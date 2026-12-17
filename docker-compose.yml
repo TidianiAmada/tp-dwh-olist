@@ -1,0 +1,64 @@
+# docker-compose.yml : environnement du TP3 (Olist) — repris du cours, séquence 3, section 4
+# Dossier attendu sur votre poste :
+#   ./data  -> les CSV Olist (olist_sellers_dataset.csv, etc.) + data/second_arrivage/
+#   ./sql   -> les scripts SQL de la partie A (ajout du corrigé : partagés par psql et par Hop)
+#   ./hop   -> vos projets Hop (pipelines et workflows)
+
+services:
+
+  postgres:                         # nom du service = nom d'hôte sur le réseau Docker
+    image: postgres:16
+    environment:
+      POSTGRES_DB: olist            # base créée au premier démarrage
+      POSTGRES_USER: olist
+      POSTGRES_PASSWORD: olist_tp   # mot de passe de TP uniquement, jamais en production
+    ports:
+      - "5432:5432"                 # pour se connecter aussi depuis votre poste (psql, DBeaver)
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # les données survivent à l'arrêt du conteneur
+      - ./data:/data:ro                   # les CSV visibles par le serveur pour COPY
+      - ./sql:/sql:ro                     # ajout : scripts exécutables avec psql -f /sql/...
+    healthcheck:                    # la base est prête quand pg_isready répond
+      test: ["CMD-SHELL", "pg_isready -U olist -d olist"]
+      interval: 5s
+      retries: 10
+
+  hop:
+    image: apache/hop-web:2.20.0    # Hop dans le navigateur, Java déjà inclus (version figée)
+    ports:
+      - "8080:8080"                 # interface sur http://localhost:8080/ui
+    environment:                    # ajout : le projet tp3-olist est enregistré au démarrage
+      HOP_PROJECT_NAME: tp3-olist
+      HOP_PROJECT_FOLDER: /files/tp3-olist
+    volumes:
+      - ./hop:/files                # vos projets Hop sont conservés sur votre poste
+      - ./data:/data:ro             # les mêmes CSV, lisibles par CSV file input
+      - ./sql:/sql:ro               # ajout : scripts lancés par les actions SQL du workflow
+    depends_on:
+      postgres:
+        condition: service_healthy  # Hop démarre une fois la base prête
+
+  # Ajout du corrigé : exécution du workflow sans interface (même projet), à la demande :
+  #   docker compose run --rm hop-run
+  # hop-run:
+  #   image: apache/hop:2.20.0
+  #   profiles: ["run"]
+  #   environment:
+  #     HOP_PROJECT_NAME: tp3-olist
+  #     HOP_PROJECT_FOLDER: /files/tp3-olist
+  #     HOP_RUN_CONFIG: local
+  #     HOP_LOG_LEVEL: Basic
+  #     HOP_FILE_PATH: "$${PROJECT_HOME}/workflows/wf_tp3_chargement.hwf"
+  #   volumes:
+  #     - ./hop:/files
+  #     - ./data:/data:ro
+  #     - ./sql:/sql:ro
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+
+volumes:
+  pgdata:                           # volume nommé géré par Docker
+
+# Démarrer : docker compose up -d
+# Arrêter  : docker compose down   (ajouter -v efface aussi les données de la base)

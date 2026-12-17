@@ -1,0 +1,17 @@
+{
+  "metadataBaseFolder": "${PROJECT_HOME}/metadata",
+  "unitTestsBasePath": "${PROJECT_HOME}",
+  "dataSetsCsvFolder": "${PROJECT_HOME}/datasets",
+  "enforcingExecutionInHome": true,
+  "config": {
+    "variables": [
+      { "name": "PG_HOST", "value": "postgres", "description": "Hôte PostgreSQL : le nom du service Docker (pas localhost)" },
+      { "name": "PG_PORT", "value": "5432", "description": "Port interne du service postgres" },
+      { "name": "PG_DB", "value": "olist", "description": "Base du TP" },
+      { "name": "PG_USER", "value": "olist", "description": "Utilisateur PostgreSQL" },
+      { "name": "PG_PASSWORD", "value": "olist_tp", "description": "Mot de passe de TP uniquement" },
+      { "name": "SQL_DIR", "value": "/sql", "description": "Scripts SQL de la partie A (volume ./sql)" },
+      { "name": "DATA_DIR", "value": "/data", "description": "CSV Olist (volume ./data)" }
+    ]
+  }
+}
